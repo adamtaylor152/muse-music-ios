@@ -1,4 +1,4 @@
-# Muse Music — Native iOS & iPadOS App (`apps/mobile-ios`)
+# Muse Music — Native iOS, iPadOS, CarPlay & watchOS App (`muse-ios`)
 
 Pure-native Swift 6 / SwiftUI audiophile client for Muse 360 (`com.muse360.music`, URL scheme `musemusic://`).
 
@@ -13,8 +13,6 @@ Pure-native Swift 6 / SwiftUI audiophile client for Muse 360 (`com.muse360.music
 ## Local Commands
 
 ```bash
-cd apps/mobile-ios
-
 # 1. Run all Swift 6 unit & golden JSON contract tests (~3 seconds)
 swift test
 
@@ -28,4 +26,4 @@ xcodebuild -project MuseMusic.xcodeproj -scheme MuseWatch \
   CODE_SIGNING_ALLOWED=NO build
 ```
 
-See [docs/MOBILE_RELEASE.md](../../docs/MOBILE_RELEASE.md) for signing, App Groups, CarPlay Audio entitlement setup, and TestFlight / App Store submission.
+See [docs/RELEASE.md](docs/RELEASE.md) for signing, App Groups, CarPlay Audio entitlement setup, and TestFlight / App Store submission.

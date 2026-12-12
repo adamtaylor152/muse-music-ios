@@ -1,0 +1,27 @@
+name: iOS
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Swift package unit & golden protocol contract tests
+        run: swift test
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project & build iOS Simulator app (+ Widgets, Live Activities, CarPlay)
+        run: |
+          xcodegen generate
+          xcodebuild -project MuseMusic.xcodeproj -scheme MuseMusic \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Build Apple Watch companion app (watchOS Simulator)
+        run: |
+          xcodebuild -project MuseMusic.xcodeproj -scheme MuseWatch \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build

@@ -28,15 +28,18 @@ private final class MockURLProtocol: URLProtocol, @unchecked Sendable {
 
 final class MuseCoreTests: XCTestCase {
     private func fixturesDirectory() -> URL {
-        // Resolve packages/music-protocol/fixtures relative to this test file
         let thisFile = URL(fileURLWithPath: #filePath)
-        return thisFile
+        let repoRoot = thisFile
             .deletingLastPathComponent() // MuseCoreTests
             .deletingLastPathComponent() // Tests
-            .deletingLastPathComponent() // mobile-ios
-            .deletingLastPathComponent() // apps
             .deletingLastPathComponent() // repo root
-            .appendingPathComponent("packages/music-protocol/fixtures")
+        let bundled = repoRoot.appendingPathComponent("Fixtures")
+        if FileManager.default.fileExists(atPath: bundled.path) {
+            return bundled
+        }
+        return repoRoot
+            .deletingLastPathComponent()
+            .appendingPathComponent("ArrNext/packages/music-protocol/fixtures")
     }
 
     private func decodeFixture<T: Decodable>(_ type: T.Type, filename: String) throws -> T {

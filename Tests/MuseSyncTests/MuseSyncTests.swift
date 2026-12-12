@@ -5,13 +5,17 @@ import XCTest
 
 final class MuseSyncTests: XCTestCase {
     private func fixturesDirectory() -> URL {
-        URL(fileURLWithPath: #filePath)
+        let repoRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
+        let bundled = repoRoot.appendingPathComponent("Fixtures")
+        if FileManager.default.fileExists(atPath: bundled.path) {
+            return bundled
+        }
+        return repoRoot
             .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appendingPathComponent("packages/music-protocol/fixtures")
+            .appendingPathComponent("ArrNext/packages/music-protocol/fixtures")
     }
 
     func testSQLiteDeltaSyncFtsSearchTombstonesAndOutbox() async throws {
