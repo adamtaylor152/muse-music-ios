@@ -18,7 +18,7 @@ struct MuseWatchApp: App {
 
 private struct WatchNowPlayingView: View {
     @Bindable var model: WatchSessionModel
-    private let brand = Color(red: 0.114, green: 0.725, blue: 0.329)
+    private let brand = Color(red: 125 / 255, green: 122 / 255, blue: 255 / 255)
 
     var body: some View {
         VStack(spacing: 8) {
@@ -91,7 +91,7 @@ private struct WatchNowPlayingView: View {
 
 private struct WatchSpeakersView: View {
     let model: WatchSessionModel
-    private let brand = Color(red: 0.114, green: 0.725, blue: 0.329)
+    private let brand = Color(red: 125 / 255, green: 122 / 255, blue: 255 / 255)
 
     var body: some View {
         NavigationStack {

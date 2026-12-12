@@ -16,136 +16,186 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    // Header + Fidelity & Route Badges
-                    HStack(alignment: .center) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(greeting)
-                                .font(.title.bold())
-                            HStack(spacing: 6) {
-                                QualityBadgePill(
-                                    text: appState.activeRoute.rawValue.uppercased(),
-                                    isLossless: appState.activeRoute == .lan
-                                )
-                                QualityBadgePill(
-                                    text: "\(appState.stats.losslessPercent)% Lossless",
-                                    isLossless: true
-                                )
-                                if appState.stats.hiResTracks > 0 {
-                                    QualityBadgePill(text: "✦ \(appState.stats.hiResTracks) Hi-Res", isHiRes: true)
-                                }
-                            }
-                        }
-                        Spacer()
-                        Button {
-                            Task { await appState.syncNow() }
-                        } label: {
-                            if appState.isSyncing {
-                                ProgressView()
-                            } else {
-                                Image(systemName: "arrow.triangle.2.circlepath")
-                                    .font(.title3)
-                            }
-                        }
-                        .accessibilityLabel("Sync library")
-                    }
+            ZStack {
+                MuseAmbientBackdrop(tint: MuseTheme.brandViolet, secondaryTint: MuseTheme.brandIndigo, intensity: 0.22)
 
-                    // 6-Tile Spotify-Style Quick-Access Grid
-                    LazyVGrid(columns: quickCols, spacing: 10) {
-                        QuickAccessTile(
-                            title: "Liked Songs",
-                            coverUrl: nil,
-                            seed: "liked",
-                            isLikedTile: true
-                        ) {
-                            let likedTracks = appState.tracks.filter { appState.isTrackLiked($0.fileId) }
-                            if !likedTracks.isEmpty {
-                                appState.player.playTracks(likedTracks, startIndex: 0)
-                            } else {
-                                onOpenLibraryTab()
-                            }
-                        }
-
-                        ForEach(appState.playlists.prefix(3)) { pl in
-                            QuickAccessTile(title: pl.title, coverUrl: pl.coverUrl, seed: pl.id, isLikedTile: false) {
-                                Task { await appState.playPlaylist(pl) }
-                            }
-                        }
-
-                        ForEach(appState.albums.prefix(max(0, 5 - min(3, appState.playlists.count)))) { album in
-                            QuickAccessTile(title: album.title, coverUrl: album.coverUrl, seed: album.workId, isLikedTile: false) {
-                                Task {
-                                    let songs = await appState.albumTracks(workId: album.workId)
-                                    if !songs.isEmpty { appState.player.playTracks(songs, startIndex: 0) }
-                                }
-                            }
-                        }
-                    }
-
-                    // Recently Added Albums Shelf
-                    if !appState.albums.isEmpty {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        // Branded App Header + Live Fidelity & Route Status
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Recently Added Albums")
-                                .font(.title3.bold())
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                LazyHStack(spacing: 14) {
-                                    ForEach(appState.albums.prefix(16)) { album in
-                                        NavigationLink {
-                                            AlbumDetailView(album: album)
-                                        } label: {
-                                            VStack(alignment: .leading, spacing: 6) {
-                                                ArtworkView(urlString: album.coverUrl, seed: album.workId, size: 142, cornerRadius: 12)
-                                                Text(album.title)
-                                                    .font(.subheadline.weight(.semibold))
-                                                    .lineLimit(1)
-                                                    .foregroundStyle(.white)
-                                                Text(album.artistName)
-                                                    .font(.caption)
-                                                    .lineLimit(1)
-                                                    .foregroundStyle(MuseTheme.secondaryText)
-                                            }
-                                            .frame(width: 142)
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Recently Added Tracks
-                    if !appState.tracks.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                Text("Jump Back In")
-                                    .font(.title3.bold())
+                            HStack(alignment: .center) {
+                                MuseBrandLockup(iconSize: 28, titleSize: 21)
                                 Spacer()
-                                Button("Play All") {
-                                    appState.player.playTracks(Array(appState.tracks.prefix(50)), startIndex: 0)
+                                Button {
+                                    Task { await appState.syncNow() }
+                                } label: {
+                                    Group {
+                                        if appState.isSyncing {
+                                            ProgressView().controlSize(.small).tint(MuseTheme.brandCyan)
+                                        } else {
+                                            Image(systemName: "arrow.triangle.2.circlepath")
+                                                .font(.system(size: 15, weight: .semibold))
+                                                .foregroundStyle(MuseTheme.primaryText)
+                                        }
+                                    }
+                                    .frame(width: 34, height: 34)
+                                    .background(
+                                        Circle()
+                                            .fill(MuseTheme.surfaceElevated)
+                                            .overlay(Circle().stroke(MuseTheme.hairline, lineWidth: 1))
+                                    )
                                 }
-                                .font(.subheadline.weight(.semibold))
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Sync library")
                             }
-                            LazyVStack(spacing: 8) {
-                                ForEach(Array(appState.tracks.prefix(15).enumerated()), id: \.element.id) { idx, track in
-                                    TrackRowView(track: track) {
-                                        appState.player.playTracks(Array(appState.tracks.prefix(50)), startIndex: idx)
+
+                            Text(greeting)
+                                .font(.system(size: 30, weight: .bold, design: .rounded))
+                                .foregroundStyle(MuseTheme.primaryText)
+
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 7) {
+                                    QualityBadgePill(
+                                        text: appState.activeRoute == .lan ? "● LAN DIRECT" : appState.activeRoute.rawValue.uppercased(),
+                                        isConnected: appState.activeRoute == .lan
+                                    )
+                                    QualityBadgePill(
+                                        text: "\(appState.stats.losslessPercent)% Lossless",
+                                        isLossless: true
+                                    )
+                                    if appState.stats.hiResTracks > 0 {
+                                        QualityBadgePill(text: "✦ \(appState.stats.hiResTracks) Hi-Res", isHiRes: true)
                                     }
                                 }
                             }
                         }
+
+                        // 6-Tile Quick-Access Grid
+                        LazyVGrid(columns: quickCols, spacing: 10) {
+                            QuickAccessTile(
+                                title: "Liked Songs",
+                                coverUrl: nil,
+                                seed: "liked",
+                                isLikedTile: true
+                            ) {
+                                let likedTracks = appState.tracks.filter { appState.isTrackLiked($0.fileId) }
+                                if !likedTracks.isEmpty {
+                                    appState.player.playTracks(likedTracks, startIndex: 0)
+                                } else {
+                                    onOpenLibraryTab()
+                                }
+                            }
+
+                            ForEach(appState.playlists.prefix(3)) { pl in
+                                QuickAccessTile(title: pl.title, coverUrl: pl.coverUrl, seed: pl.id, isLikedTile: false) {
+                                    Task { await appState.playPlaylist(pl) }
+                                }
+                            }
+
+                            ForEach(appState.albums.prefix(max(0, 5 - min(3, appState.playlists.count)))) { album in
+                                QuickAccessTile(title: album.title, coverUrl: album.coverUrl, seed: album.workId, isLikedTile: false) {
+                                    Task {
+                                        let songs = await appState.albumTracks(workId: album.workId)
+                                        if !songs.isEmpty { appState.player.playTracks(songs, startIndex: 0) }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Recently Added Albums Shelf
+                        if !appState.albums.isEmpty {
+                            VStack(alignment: .leading, spacing: 12) {
+                                HStack {
+                                    Text("Recently Added Albums")
+                                        .font(.title3.bold())
+                                        .foregroundStyle(MuseTheme.primaryText)
+                                    Spacer()
+                                    Button("See All") { onOpenLibraryTab() }
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(MuseTheme.brandCyan)
+                                }
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    LazyHStack(spacing: 14) {
+                                        ForEach(appState.albums.prefix(16)) { album in
+                                            NavigationLink {
+                                                AlbumDetailView(album: album)
+                                            } label: {
+                                                VStack(alignment: .leading, spacing: 7) {
+                                                    ArtworkView(urlString: album.coverUrl, seed: album.workId, size: 148, cornerRadius: 14)
+                                                        .shadow(color: .black.opacity(0.45), radius: 10, y: 5)
+                                                    Text(album.title)
+                                                        .font(.subheadline.weight(.semibold))
+                                                        .lineLimit(1)
+                                                        .foregroundStyle(MuseTheme.primaryText)
+                                                    Text(album.artistName)
+                                                        .font(.caption)
+                                                        .lineLimit(1)
+                                                        .foregroundStyle(MuseTheme.secondaryText)
+                                                }
+                                                .frame(width: 148)
+                                            }
+                                            .buttonStyle(.plain)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Recently Added Tracks
+                        if !appState.tracks.isEmpty {
+                            VStack(alignment: .leading, spacing: 10) {
+                                HStack {
+                                    Text("Jump Back In")
+                                        .font(.title3.bold())
+                                        .foregroundStyle(MuseTheme.primaryText)
+                                    Spacer()
+                                    Button {
+                                        appState.player.playTracks(Array(appState.tracks.prefix(50)), startIndex: 0)
+                                    } label: {
+                                        Label("Play All", systemImage: "play.fill")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(.white)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 6)
+                                            .background(MuseTheme.brandGradient, in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+
+                                VStack(spacing: 2) {
+                                    ForEach(Array(appState.tracks.prefix(15).enumerated()), id: \.element.id) { idx, track in
+                                        TrackRowView(track: track) {
+                                            appState.player.playTracks(Array(appState.tracks.prefix(50)), startIndex: idx)
+                                        }
+                                        if idx < min(14, appState.tracks.count - 1) {
+                                            Divider()
+                                                .overlay(MuseTheme.hairline)
+                                                .padding(.leading, 60)
+                                        }
+                                    }
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                        .fill(MuseTheme.surface)
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                                .stroke(MuseTheme.hairline, lineWidth: 1)
+                                        )
+                                )
+                            }
+                        }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
+                    .padding(.bottom, 140)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-                .padding(.bottom, 120)
             }
-            .background(MuseTheme.background.ignoresSafeArea())
             .refreshable {
                 await appState.syncNow()
             }
-            .navigationTitle("Muse Music")
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 }
@@ -158,29 +208,36 @@ private struct QuickAccessTile: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            action()
+        } label: {
             HStack(spacing: 10) {
                 if isLikedTile {
                     ZStack {
-                        LinearGradient(colors: [.purple, MuseTheme.brand], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        MuseTheme.brandGradient
                         Image(systemName: "heart.fill")
                             .foregroundStyle(.white)
                             .font(.system(size: 18, weight: .bold))
                     }
-                    .frame(width: 52, height: 52)
+                    .frame(width: 54, height: 54)
                 } else {
-                    ArtworkView(urlString: coverUrl, seed: seed, size: 52, cornerRadius: 0)
+                    ArtworkView(urlString: coverUrl, seed: seed, size: 54, cornerRadius: 0)
                 }
                 Text(title)
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(MuseTheme.primaryText)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 4)
             }
-            .frame(height: 52)
-            .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .frame(height: 54)
+            .background(MuseTheme.surfaceElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(MuseTheme.hairline, lineWidth: 1)
+            )
         }
         .buttonStyle(.plain)
     }

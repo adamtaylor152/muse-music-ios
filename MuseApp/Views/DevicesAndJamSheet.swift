@@ -81,8 +81,8 @@ struct DevicesAndJamSheet: View {
                                 }
                             }
                             .buttonStyle(.borderedProminent)
-                            .tint(MuseTheme.brand)
-                            .foregroundStyle(.black)
+                            .tint(MuseTheme.brandIndigo)
+                            .foregroundStyle(.white)
                             Button("Cancel") { announceTarget = nil }
                                 .buttonStyle(.bordered)
                         }
@@ -103,8 +103,8 @@ struct DevicesAndJamSheet: View {
                             Task { await scanLan() }
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(MuseTheme.brand)
-                        .foregroundStyle(.black)
+                        .tint(MuseTheme.brandIndigo)
+                        .foregroundStyle(.white)
                     }
                     .padding(.vertical, 36)
                 } else {
@@ -139,8 +139,8 @@ struct DevicesAndJamSheet: View {
                                         }
                                     }
                                     .buttonStyle(.borderedProminent)
-                                    .tint(MuseTheme.brand)
-                                    .foregroundStyle(.black)
+                                    .tint(MuseTheme.brandIndigo)
+                                    .foregroundStyle(.white)
                                     .controlSize(.small)
                                     .disabled(busyId == p.id)
                                 }
@@ -273,8 +273,8 @@ struct DevicesAndJamSheet: View {
                                 .padding(.vertical, 8)
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(MuseTheme.brand)
-                        .foregroundStyle(.black)
+                        .tint(MuseTheme.brandIndigo)
+                        .foregroundStyle(.white)
 
                         Divider().overlay(.white.opacity(0.1))
 

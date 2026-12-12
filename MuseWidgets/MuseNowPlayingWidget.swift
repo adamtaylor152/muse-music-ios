@@ -44,7 +44,7 @@ struct MuseNowPlayingWidget: Widget {
             MuseWidgetEntryView(entry: entry)
                 .containerBackground(for: .widget) {
                     LinearGradient(
-                        colors: [Color(red: 0.08, green: 0.14, blue: 0.10), Color(red: 0.04, green: 0.04, blue: 0.05)],
+                        colors: [Color(red: 19 / 255, green: 19 / 255, blue: 31 / 255), Color(red: 5 / 255, green: 5 / 255, blue: 9 / 255)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -60,7 +60,9 @@ private struct MuseWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
     let entry: MuseWidgetEntry
 
-    private let brand = Color(red: 0.114, green: 0.725, blue: 0.329)
+    private let brand = Color(red: 125 / 255, green: 122 / 255, blue: 255 / 255)
+    private let brandCyan = Color(red: 100 / 255, green: 210 / 255, blue: 255 / 255)
+    private let brandViolet = Color(red: 191 / 255, green: 90 / 255, blue: 242 / 255)
 
     var body: some View {
         switch family {
@@ -111,9 +113,9 @@ private struct MuseWidgetEntryView: View {
                     Button(intent: TogglePlayPauseIntent()) {
                         Image(systemName: entry.snapshot?.isPlaying == true ? "pause.fill" : "play.fill")
                             .font(.caption.bold())
-                            .foregroundStyle(.black)
+                            .foregroundStyle(.white)
                             .frame(width: 28, height: 28)
-                            .background(brand, in: Circle())
+                            .background(LinearGradient(colors: [brandCyan, brand, brandViolet], startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
                     }
                     .buttonStyle(.plain)
 

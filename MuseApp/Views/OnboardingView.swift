@@ -22,155 +22,197 @@ struct OnboardingView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "waveform.circle.fill")
-                                .font(.system(size: 38))
-                                .foregroundStyle(MuseTheme.brand)
-                            Text("Muse Music")
-                                .font(.largeTitle.bold())
-                        }
-                        Text("Lossless local streaming, Sweet Fades, synced karaoke lyrics, and multi-room audio from your Muse 360 server.")
-                            .font(.subheadline)
-                            .foregroundStyle(MuseTheme.secondaryText)
-                    }
+            ZStack {
+                MuseAmbientBackdrop(tint: MuseTheme.brandCyan, secondaryTint: MuseTheme.brandViolet, intensity: 0.24)
 
-                    Picker("Connection Mode", selection: $mode) {
-                        ForEach(AuthMode.allCases, id: \.self) { m in
-                            Text(m.rawValue).tag(m)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        // Branded App Hero
+                        VStack(spacing: 14) {
+                            MuseLogoMark(size: 68, showTileBackground: true)
+                                .shadow(color: MuseTheme.brandIndigo.opacity(0.38), radius: 24, y: 8)
 
-                    if mode == .pair {
+                            VStack(spacing: 6) {
+                                MuseBrandLockup(titleSize: 30, showIcon: false)
+                                Text("Lossless local streaming, Sweet Fades, synced karaoke lyrics, and multi-room audio from your Muse 360 server.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(MuseTheme.secondaryText)
+                                    .multilineTextAlignment(.center)
+                                    .padding(.horizontal, 8)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 18)
+
+                        // Connection Mode Switcher
+                        Picker("Connection Mode", selection: $mode) {
+                            ForEach(AuthMode.allCases, id: \.self) { m in
+                                Text(m.rawValue).tag(m)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
+                        // Primary Connection Card
                         VStack(alignment: .leading, spacing: 14) {
-                            Button {
-                                showScanner = true
-                            } label: {
-                                Label("Scan Pairing QR Code", systemImage: "qrcode.viewfinder")
-                                    .font(.headline)
+                            if mode == .pair {
+                                Button {
+                                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                    showScanner = true
+                                } label: {
+                                    Label("Scan Pairing QR Code", systemImage: "qrcode.viewfinder")
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 14)
+                                }
+                                .buttonStyle(MusePrimaryButtonStyle())
+
+                                Text("Open Muse 360 → Music → Mobile & Pairing to display your instant QR code.")
+                                    .font(.caption)
+                                    .foregroundStyle(MuseTheme.secondaryText)
+
+                                Divider().overlay(MuseTheme.hairline)
+
+                                fieldBox("Paste musemusic://pair?... URI or code", text: $pairUriOrCode)
+
+                                if !pairUriOrCode.lowercased().hasPrefix("musemusic://") {
+                                    fieldBox("Server URL (e.g. http://192.168.1.50:4000)", text: $serverUrl, isUrl: true)
+                                }
+
+                                Button {
+                                    Task { await submitPairCode() }
+                                } label: {
+                                    Group {
+                                        if busy {
+                                            ProgressView().tint(.white)
+                                        } else {
+                                            Text("Pair Device")
+                                        }
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 13)
+                                }
+                                .buttonStyle(MuseGlassButtonStyle())
+                                .disabled(busy || pairUriOrCode.trimmingCharacters(in: .whitespaces).isEmpty)
+                            } else {
+                                fieldBox("Server URL (e.g. http://192.168.1.50:4000)", text: $serverUrl, isUrl: true)
+                                fieldBox("Username or email (blank for Home Mode)", text: $username)
+
+                                SecureField("Password", text: $password)
+                                    .padding(13)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                            .fill(MuseTheme.surfaceElevated)
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                                    .stroke(MuseTheme.hairline, lineWidth: 1)
+                                            )
+                                    )
+
+                                Button {
+                                    Task { await submitLogin() }
+                                } label: {
+                                    Group {
+                                        if busy {
+                                            ProgressView().tint(.white)
+                                        } else {
+                                            Text("Connect to Server")
+                                        }
+                                    }
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 14)
+                                }
+                                .buttonStyle(MusePrimaryButtonStyle())
+                                .disabled(busy || serverUrl.isEmpty)
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(MuseTheme.brand)
-                            .foregroundStyle(.black)
+                        }
+                        .padding(18)
+                        .background(
+                            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                .fill(MuseTheme.surface)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                        .stroke(MuseTheme.hairline, lineWidth: 1)
+                                )
+                        )
 
-                            Text("Open Muse Web → Music → Health & Mobile → Pair Mobile Device to display your QR code.")
-                                .font(.caption)
-                                .foregroundStyle(MuseTheme.secondaryText)
-
-                            Divider().overlay(.white.opacity(0.1))
-
-                            TextField("Paste musemusic://pair?... URI or code", text: $pairUriOrCode)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .padding(12)
-                                .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 10))
-
-                            if !pairUriOrCode.lowercased().hasPrefix("musemusic://") {
-                                TextField("Server URL (e.g. http://192.168.1.50:4000)", text: $serverUrl)
-                                    .keyboardType(.URL)
-                                    .textInputAutocapitalization(.never)
-                                    .autocorrectionDisabled()
-                                    .padding(12)
-                                    .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 10))
+                        if let errorText {
+                            HStack(spacing: 8) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .foregroundStyle(.red)
+                                Text(errorText)
+                                    .font(.footnote)
+                                    .foregroundStyle(.red.opacity(0.95))
                             }
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
 
-                            Button {
-                                Task { await submitPairCode() }
-                            } label: {
-                                if busy {
-                                    ProgressView().frame(maxWidth: .infinity).padding(.vertical, 6)
-                                } else {
-                                    Text("Pair Device").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                        // Local Wi-Fi Bonjour Auto-Discovery
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Label("Nearby LAN Servers", systemImage: "wifi")
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(MuseTheme.brandCyan)
+                                Spacer()
+                                if bonjour.isScanning {
+                                    ProgressView().controlSize(.small).tint(MuseTheme.brandCyan)
                                 }
                             }
-                            .buttonStyle(.bordered)
-                            .disabled(busy || pairUriOrCode.trimmingCharacters(in: .whitespaces).isEmpty)
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: 12) {
-                            TextField("Server URL (e.g. https://music.example.com)", text: $serverUrl)
-                                .keyboardType(.URL)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .padding(12)
-                                .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 10))
-
-                            TextField("Username or email", text: $username)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .padding(12)
-                                .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 10))
-
-                            SecureField("Password", text: $password)
-                                .padding(12)
-                                .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 10))
-
-                            Button {
-                                Task { await submitLogin() }
-                            } label: {
-                                if busy {
-                                    ProgressView().frame(maxWidth: .infinity).padding(.vertical, 8)
-                                } else {
-                                    Text("Sign In").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
-                                }
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(MuseTheme.brand)
-                            .foregroundStyle(.black)
-                            .disabled(busy || serverUrl.isEmpty || username.isEmpty || password.isEmpty)
-                        }
-                    }
-
-                    if let errorText {
-                        Text(errorText)
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                    }
-
-                    // Local Wi-Fi Bonjour Auto-Discovery
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Label("Nearby LAN Servers", systemImage: "wifi")
-                                .font(.headline)
-                            Spacer()
-                            if bonjour.isScanning {
-                                ProgressView().controlSize(.small)
-                            }
-                        }
-                        if bonjour.servers.isEmpty {
-                            Text("Listening for local Muse servers over Bonjour (_muse._tcp)…")
-                                .font(.caption)
-                                .foregroundStyle(MuseTheme.secondaryText)
-                        } else {
-                            ForEach(bonjour.servers) { srv in
-                                Button {
-                                    serverUrl = srv.url
-                                } label: {
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(srv.name).font(.subheadline.bold())
-                                            Text(srv.url).font(.caption).foregroundStyle(MuseTheme.secondaryText)
+                            if bonjour.servers.isEmpty {
+                                Text("Listening for local Muse 360 servers over Bonjour (_muse._tcp)…")
+                                    .font(.caption)
+                                    .foregroundStyle(MuseTheme.secondaryText)
+                            } else {
+                                ForEach(bonjour.servers) { srv in
+                                    Button {
+                                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                        serverUrl = srv.url
+                                        mode = .login
+                                    } label: {
+                                        HStack(spacing: 12) {
+                                            MuseLogoMark(size: 32, showTileBackground: true)
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(srv.name)
+                                                    .font(.subheadline.bold())
+                                                    .foregroundStyle(MuseTheme.primaryText)
+                                                Text(srv.url)
+                                                    .font(.caption)
+                                                    .foregroundStyle(MuseTheme.brandCyan)
+                                            }
+                                            Spacer()
+                                            Image(systemName: "chevron.right")
+                                                .font(.caption.bold())
+                                                .foregroundStyle(MuseTheme.secondaryText)
                                         }
-                                        Spacer()
-                                        Image(systemName: "arrow.up.right.circle")
+                                        .padding(12)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                .fill(MuseTheme.surfaceElevated)
+                                                .overlay(
+                                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                        .stroke(MuseTheme.hairline, lineWidth: 1)
+                                                )
+                                        )
                                     }
-                                    .padding(12)
-                                    .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 10))
+                                    .buttonStyle(.plain)
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
+                        .padding(16)
+                        .background(
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .fill(MuseTheme.surface.opacity(0.85))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                        .stroke(MuseTheme.hairline, lineWidth: 1)
+                                )
+                        )
                     }
-                    .padding(.top, 8)
+                    .frame(maxWidth: 500)
+                    .frame(maxWidth: .infinity)
+                    .padding(20)
                 }
-                .padding(20)
             }
-            .background(MuseTheme.background.ignoresSafeArea())
             .onAppear { bonjour.start() }
             .onDisappear { bonjour.stop() }
             .sheet(isPresented: $showScanner) {
@@ -181,6 +223,22 @@ struct OnboardingView: View {
                 }
             }
         }
+    }
+
+    private func fieldBox(_ placeholder: String, text: Binding<String>, isUrl: Bool = false) -> some View {
+        TextField(placeholder, text: text)
+            .keyboardType(isUrl ? .URL : .default)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .padding(13)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(MuseTheme.surfaceElevated)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(MuseTheme.hairline, lineWidth: 1)
+                    )
+            )
     }
 
     private func submitPairCode() async {
@@ -222,8 +280,8 @@ private struct QRScannerSheet: View {
             ZStack {
                 QRCameraPreview(onFound: onScanned)
                     .ignoresSafeArea()
-                RoundedRectangle(cornerRadius: 20)
-                    .stroke(MuseTheme.brand, lineWidth: 3)
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(MuseTheme.brandGradient, lineWidth: 3.5)
                     .frame(width: 240, height: 240)
             }
             .navigationTitle("Scan Muse QR")
