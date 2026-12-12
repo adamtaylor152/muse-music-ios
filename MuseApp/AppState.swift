@@ -54,6 +54,14 @@ final class AppState {
     var maxOfflineGb: Int = 4 {
         didSet { Task { await applyOfflinePreferences() } }
     }
+    var autoCacheCommute: Bool = UserDefaults.standard.bool(forKey: "muse.autoCacheCommute") {
+        didSet {
+            UserDefaults.standard.set(autoCacheCommute, forKey: "muse.autoCacheCommute")
+            if autoCacheCommute && activeRoute == .lan {
+                Task { await runCommuteAutoCacheIfNeeded() }
+            }
+        }
+    }
 
     // Muse Connect, Multi-Room & Jam State (Milestone M8)
     private(set) var players: [MergedPlayerDto] = []
@@ -229,12 +237,23 @@ final class AppState {
         activeRoute = await apiClient.refreshRoute()
         player.activeConnectionRoute = activeRoute
         do {
+            if let refreshed = await apiClient.refreshServerEndpoints() {
+                session = refreshed
+            }
             _ = try await syncEngine.syncNow()
             await reloadLocalCache()
             await refreshPlayersAndJams()
+            await runCommuteAutoCacheIfNeeded()
         } catch {
             lastSyncError = error.localizedDescription
         }
+    }
+
+    private func runCommuteAutoCacheIfNeeded() async {
+        guard autoCacheCommute, activeRoute == .lan, downloadProgress == nil, !likedFileIds.isEmpty else { return }
+        let missingLiked = likedFileIds.contains { !downloadedFileIds.contains($0) }
+        guard missingLiked else { return }
+        await pinOffline(items: [BatchOfflineManifestItemRequest(kind: "liked")])
     }
 
     func reloadLocalCache() async {

@@ -35,6 +35,8 @@ targets:
               - musemusic
         NSCameraUsageDescription: Muse Music uses the camera to scan your server's QR pairing code.
         NSLocalNetworkUsageDescription: Muse Music connects to your home Muse server and LAN multi-room speakers.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         NSSupportsLiveActivities: true
         UIBackgroundModes:
           - audio

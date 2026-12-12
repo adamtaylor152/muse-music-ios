@@ -45,7 +45,7 @@ struct MainTabView: View {
             if let current = appState.player.currentItem {
                 SwipeableMiniPlayer(item: current, onOpenDevices: { showDevices = true })
                     .padding(.horizontal, 10)
-                    .padding(.bottom, 54)
+                    .padding(.bottom, 64)
             }
         }
         .sheet(isPresented: $state.nowPlayingPresented) {

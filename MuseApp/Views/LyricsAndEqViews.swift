@@ -241,6 +241,7 @@ struct AudioSettingsAndDownloadsView: View {
                     if let s = appState.session {
                         LabeledContent("Server", value: s.serverName)
                         LabeledContent("Active Route", value: appState.activeRoute.rawValue.uppercased())
+                        LabeledContent("Remote URL", value: s.publicUrl ?? "LAN Only")
                         LabeledContent("User", value: s.username ?? "Home Mode")
                     }
                     LabeledContent("Synced Library", value: "\(appState.stats.totalTracks) tracks · \(appState.stats.totalAlbums) albums")
@@ -298,6 +299,7 @@ struct AudioSettingsAndDownloadsView: View {
                     }
                     .disabled(appState.downloadProgress != nil)
 
+                    Toggle("Auto-Cache Liked Songs (Commute)", isOn: $state.autoCacheCommute)
                     Toggle("Download on Wi-Fi Only", isOn: $state.downloadWifiOnly)
 
                     Picker("Download Quality", selection: $state.downloadProfile) {

@@ -26,7 +26,7 @@ struct NowPlayingSheet: View {
             )
             .ignoresSafeArea()
 
-            VStack(spacing: 20) {
+            VStack(spacing: 14) {
                 // Top chrome
                 HStack {
                     Button { dismiss() } label: {
@@ -75,10 +75,10 @@ struct NowPlayingSheet: View {
                 ArtworkView(
                     urlString: item?.coverUrl,
                     seed: item?.id ?? "muse",
-                    size: 310,
+                    size: 256,
                     cornerRadius: 20
                 )
-                .shadow(color: .black.opacity(0.5), radius: 28, y: 14)
+                .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
 
                 // Title / Artist / Heart
                 HStack(alignment: .center) {

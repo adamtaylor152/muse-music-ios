@@ -113,6 +113,44 @@ public actor MuseAPIClient {
         return try decode(ServerDiscoveryInfo.self, from: data)
     }
 
+    /// Refreshes server discovery metadata on the active route and persists any newly configured
+    /// `publicUrl` or `serverName` into Keychain automatically so paired phones gain WAN access without re-pairing.
+    @discardableResult
+    public func refreshServerEndpoints() async -> StoredServerSession? {
+        guard let existing = storedSession, let base = await currentBaseUrl() else { return storedSession }
+        guard let info = try? await discoverServer(baseUrl: base), info.serverId == existing.serverId else {
+            return existing
+        }
+        let nextPublic = info.publicUrl?.trimmingCharacters(in: CharacterSet(charactersIn: "/ ")).isEmpty == false
+            ? info.publicUrl?.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
+            : nil
+        let nextName = info.serverName.isEmpty ? existing.serverName : info.serverName
+        guard nextPublic != existing.publicUrl || nextName != existing.serverName else {
+            return existing
+        }
+        let updated = StoredServerSession(
+            serverId: existing.serverId,
+            serverName: nextName,
+            lanUrl: existing.lanUrl,
+            publicUrl: nextPublic,
+            deviceId: existing.deviceId,
+            clientDeviceId: existing.clientDeviceId,
+            deviceName: existing.deviceName,
+            accessToken: existing.accessToken,
+            refreshToken: existing.refreshToken,
+            username: existing.username
+        )
+        storedSession = updated
+        router = ServerRouter(
+            lanUrl: updated.lanUrl,
+            publicUrl: updated.publicUrl,
+            expectedServerId: updated.serverId,
+            session: session
+        )
+        try? credentialStore.saveSession(updated)
+        return updated
+    }
+
     public func redeemPairing(
         payload: MobilePairingPayload,
         clientDeviceId: String,

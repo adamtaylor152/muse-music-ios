@@ -30,6 +30,7 @@ struct iPadStudioView: View {
     var body: some View {
         @Bindable var state = appState
 
+        GeometryReader { geo in
         VStack(spacing: 0) {
             NavigationSplitView {
                 List(selection: $selection) {
@@ -74,8 +75,8 @@ struct iPadStudioView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                    // Right Contextual Panel (Column 3)
-                    if showInspector {
+                    // Right Contextual Panel (Column 3) — auto-hidden on narrow portrait iPad widths
+                    if showInspector && geo.size.width >= 960 {
                         Divider().overlay(.white.opacity(0.08))
                         VStack(spacing: 0) {
                             Picker("Inspector", selection: $inspectorTab) {
@@ -110,6 +111,7 @@ struct iPadStudioView: View {
         .background(MuseTheme.background.ignoresSafeArea())
         .sheet(isPresented: $state.nowPlayingPresented) { NowPlayingSheet() }
         .sheet(isPresented: $showDevices) { DevicesAndJamSheet() }
+        }
     }
 }
 
