@@ -53,6 +53,25 @@ final class MuseCoreTests: XCTestCase {
         XCTAssertEqual(discovery.protocolVersion, MuseProtocol.version)
         XCTAssertEqual(discovery.serverId, "muse-srv-0194b1e0")
         XCTAssertTrue(discovery.authRequired)
+        XCTAssertEqual(discovery.imageCdn?.enabled, true)
+        XCTAssertEqual(discovery.imageCdn?.webpSupported, true)
+        let edgeUrl = MuseAPIClient.resolveEdgeArtworkUrl(
+            "https://coverartarchive.org/release-group/f5093c06-23e3-404f-aeaa-40f72885ee3a/front-500",
+            width: 500,
+            imageCdn: discovery.imageCdn
+        )
+        XCTAssertEqual(edgeUrl?.host, "api.ajtaylor.net")
+        XCTAssertEqual(edgeUrl?.path, "/v1/img")
+
+        let dailyMixes = try decodeFixture(DailyMixesResponse.self, filename: "daily-mixes.json")
+        XCTAssertGreaterThanOrEqual(dailyMixes.mixes.count, 2)
+        XCTAssertEqual(dailyMixes.mixes[0].id, "heavy-rotation")
+        XCTAssertEqual(dailyMixes.mixes[0].tracks.first?.title, "Time")
+
+        let presets = try decodeFixture(SmartHomePresetsResponse.self, filename: "smart-home-presets.json")
+        XCTAssertEqual(presets.presets.count, 1)
+        XCTAssertEqual(presets.presets[0].name, "Morning Kitchen")
+        XCTAssertEqual(presets.presets[0].volume, 40)
 
         let session = try decodeFixture(MobileAuthSessionResponse.self, filename: "mobile-auth-session.json")
         XCTAssertEqual(session.platform, .ios)

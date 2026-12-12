@@ -389,6 +389,50 @@ public actor MuseAPIClient {
         return try decode(AutomotiveTreeResponse.self, from: data)
     }
 
+    public func fetchDailyMixes() async throws -> [DailyMixDto] {
+        let data = try await request(path: "/api/music/daily-mixes", method: "GET")
+        return try decode(DailyMixesResponse.self, from: data).mixes
+    }
+
+    public func saveDailyMix(mixId: String) async throws -> DailyMixSaveResponse {
+        let enc = mixId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? mixId
+        let data = try await request(path: "/api/music/daily-mixes/\(enc)/save", method: "POST")
+        return try decode(DailyMixSaveResponse.self, from: data)
+    }
+
+    public func fetchRoomPresets() async throws -> [SmartHomePresetDto] {
+        let data = try await request(path: "/api/smart-home/presets", method: "GET")
+        return try decode(SmartHomePresetsResponse.self, from: data).presets
+    }
+
+    public func runRoomPreset(id: String) async throws -> SmartHomePresetRunResponse {
+        let enc = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+        let data = try await request(path: "/api/smart-home/presets/\(enc)/run", method: "POST")
+        return try decode(SmartHomePresetRunResponse.self, from: data)
+    }
+
+    /// Resolves direct Cloudflare R2 Edge 2.0 artwork URLs when enabled on the server.
+    public static func resolveEdgeArtworkUrl(
+        _ rawUrl: String,
+        width: Int = 500,
+        imageCdn: MobileImageCdnConfig?
+    ) -> URL? {
+        guard let cfg = imageCdn, cfg.enabled, let base = cfg.aggregatorUrl?.trimmingCharacters(in: CharacterSet(charactersIn: "/")), !base.isEmpty else {
+            return URL(string: rawUrl)
+        }
+        guard let parsed = URL(string: rawUrl), parsed.scheme == "https",
+              let host = parsed.host?.lowercased(),
+              ["image.tmdb.org", "coverartarchive.org", "assets.fanart.tv", "upload.wikimedia.org"].contains(host) else {
+            return URL(string: rawUrl)
+        }
+        var comps = URLComponents(string: "\(base)/v1/img")
+        comps?.queryItems = [
+            URLQueryItem(name: "u", value: rawUrl),
+            URLQueryItem(name: "w", value: String(width)),
+        ]
+        return comps?.url ?? URL(string: rawUrl)
+    }
+
     // MARK: - Authenticated Request with Dual-Route Failover & Single-Flight Refresh Rotation
 
     public func request(path: String, method: String = "GET", body: Data? = nil, allowRefresh: Bool = true) async throws -> Data {

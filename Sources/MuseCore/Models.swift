@@ -50,6 +50,18 @@ public struct ServerAuthMethods: Codable, Sendable, Equatable {
     }
 }
 
+public struct MobileImageCdnConfig: Codable, Sendable, Equatable {
+    public let enabled: Bool
+    public let aggregatorUrl: String?
+    public let webpSupported: Bool?
+
+    public init(enabled: Bool, aggregatorUrl: String?, webpSupported: Bool? = true) {
+        self.enabled = enabled
+        self.aggregatorUrl = aggregatorUrl
+        self.webpSupported = webpSupported
+    }
+}
+
 public struct ServerDiscoveryInfo: Codable, Sendable, Equatable {
     public let protocolVersion: Int
     public let serverId: String
@@ -59,6 +71,7 @@ public struct ServerDiscoveryInfo: Codable, Sendable, Equatable {
     public let publicUrl: String?
     public let authRequired: Bool
     public let authMethods: ServerAuthMethods
+    public let imageCdn: MobileImageCdnConfig?
 
     public init(
         protocolVersion: Int,
@@ -68,7 +81,8 @@ public struct ServerDiscoveryInfo: Codable, Sendable, Equatable {
         lanUrl: String,
         publicUrl: String?,
         authRequired: Bool,
-        authMethods: ServerAuthMethods
+        authMethods: ServerAuthMethods,
+        imageCdn: MobileImageCdnConfig? = nil
     ) {
         self.protocolVersion = protocolVersion
         self.serverId = serverId
@@ -78,6 +92,7 @@ public struct ServerDiscoveryInfo: Codable, Sendable, Equatable {
         self.publicUrl = publicUrl
         self.authRequired = authRequired
         self.authMethods = authMethods
+        self.imageCdn = imageCdn
     }
 }
 
@@ -783,4 +798,63 @@ public struct OfflineScrobbleEntry: Codable, Sendable, Equatable {
         self.albumTitle = albumTitle
         self.playedAt = playedAt
     }
+}
+
+// MARK: - Protocol v1.1: Daily Mixes & Smart Home Room Presets
+
+public struct DailyMixTrackDto: Codable, Sendable, Equatable, Identifiable {
+    public var id: String { key }
+    public let key: String
+    public let fileId: String
+    public let workId: String
+    public let title: String
+    public let artist: String
+    public let album: String
+    public let coverUrl: String?
+    public let durationMs: Int?
+    public let year: Int?
+}
+
+public struct DailyMixDto: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let title: String
+    public let subtitle: String
+    public let reason: String
+    public let accent: String
+    public let covers: [String]
+    public let tracks: [DailyMixTrackDto]
+}
+
+public struct DailyMixesResponse: Codable, Sendable, Equatable {
+    public let mixes: [DailyMixDto]
+}
+
+public struct DailyMixSaveResponse: Codable, Sendable, Equatable {
+    public let ok: Bool
+    public let playlistId: String
+    public let title: String
+    public let trackCount: Int
+}
+
+public struct SmartHomePresetDto: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let name: String
+    public let playerIds: [String]
+    public let volume: Int?
+    public let sourceKind: String
+    public let sourceId: String?
+    public let webhookToken: String
+    public let createdAt: String
+}
+
+public struct SmartHomePresetsResponse: Codable, Sendable, Equatable {
+    public let presets: [SmartHomePresetDto]
+}
+
+public struct SmartHomePresetRunResponse: Codable, Sendable, Equatable {
+    public let ok: Bool
+    public let preset: String
+    public let groupedPlayers: Int?
+    public let appliedVolume: Int?
+    public let sourceKind: String?
 }

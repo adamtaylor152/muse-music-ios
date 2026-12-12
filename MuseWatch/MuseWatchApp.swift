@@ -96,6 +96,23 @@ private struct WatchSpeakersView: View {
     var body: some View {
         NavigationStack {
             List {
+                if !model.presets.isEmpty {
+                    Section("Room Presets") {
+                        ForEach(model.presets) { preset in
+                            Button {
+                                model.runPreset(preset)
+                            } label: {
+                                HStack {
+                                    Image(systemName: "hifispeaker.2.fill")
+                                        .foregroundStyle(brand)
+                                    Text(preset.name)
+                                        .font(.caption.bold())
+                                        .lineLimit(1)
+                                }
+                            }
+                        }
+                    }
+                }
                 if model.players.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("No speakers synced yet.")

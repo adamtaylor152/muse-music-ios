@@ -102,6 +102,91 @@ struct HomeView: View {
                             }
                         }
 
+                        // Smart Home Room Presets Strip (Protocol v1.1)
+                        if !appState.roomPresets.isEmpty {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text("Room Presets")
+                                    .font(.title3.bold())
+                                    .foregroundStyle(MuseTheme.primaryText)
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: 10) {
+                                        ForEach(appState.roomPresets) { preset in
+                                            Button {
+                                                Task { await appState.runRoomPreset(preset) }
+                                            } label: {
+                                                HStack(spacing: 7) {
+                                                    Image(systemName: "hifispeaker.2.fill")
+                                                        .font(.caption)
+                                                        .foregroundStyle(MuseTheme.brandCyan)
+                                                    Text(preset.name)
+                                                        .font(.subheadline.weight(.semibold))
+                                                        .foregroundStyle(MuseTheme.primaryText)
+                                                    if let vol = preset.volume {
+                                                        Text("\(vol)%")
+                                                            .font(.caption2.weight(.medium))
+                                                            .foregroundStyle(MuseTheme.secondaryText)
+                                                    }
+                                                }
+                                                .padding(.horizontal, 14)
+                                                .padding(.vertical, 9)
+                                                .background(
+                                                    Capsule()
+                                                        .fill(MuseTheme.surfaceElevated)
+                                                        .overlay(Capsule().stroke(MuseTheme.hairline, lineWidth: 1))
+                                                )
+                                            }
+                                            .buttonStyle(.plain)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Auto-Generated Daily Mixes Shelf (Protocol v1.1)
+                        if !appState.dailyMixes.isEmpty {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("Daily Mixes")
+                                    .font(.title3.bold())
+                                    .foregroundStyle(MuseTheme.primaryText)
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    LazyHStack(spacing: 14) {
+                                        ForEach(appState.dailyMixes) { mix in
+                                            Button {
+                                                appState.playDailyMix(mix)
+                                            } label: {
+                                                VStack(alignment: .leading, spacing: 7) {
+                                                    ArtworkView(urlString: mix.covers.first, seed: mix.id, size: 148, cornerRadius: 14)
+                                                        .shadow(color: .black.opacity(0.45), radius: 10, y: 5)
+                                                    Text(mix.title)
+                                                        .font(.subheadline.weight(.semibold))
+                                                        .lineLimit(1)
+                                                        .foregroundStyle(MuseTheme.primaryText)
+                                                    Text(mix.subtitle)
+                                                        .font(.caption)
+                                                        .lineLimit(1)
+                                                        .foregroundStyle(MuseTheme.secondaryText)
+                                                }
+                                                .frame(width: 148)
+                                            }
+                                            .buttonStyle(.plain)
+                                            .contextMenu {
+                                                Button {
+                                                    appState.playDailyMix(mix)
+                                                } label: {
+                                                    Label("Play Mix", systemImage: "play.fill")
+                                                }
+                                                Button {
+                                                    Task { await appState.saveDailyMix(mix) }
+                                                } label: {
+                                                    Label("Save as Playlist", systemImage: "text.badge.plus")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         // Recently Added Albums Shelf
                         if !appState.albums.isEmpty {
                             VStack(alignment: .leading, spacing: 12) {
