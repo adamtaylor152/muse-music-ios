@@ -9,6 +9,7 @@ import WatchConnectivity
 final class WatchSessionModel: NSObject, WCSessionDelegate {
     private(set) var nowPlaying: SharedNowPlayingSnapshot?
     private(set) var players: [MergedPlayerDto] = []
+    private(set) var presets: [SmartHomePresetDto] = []
     private(set) var isPhoneReachable = false
     var crownVolume: Double = 0.75
 
@@ -40,6 +41,10 @@ final class WatchSessionModel: NSObject, WCSessionDelegate {
         send(action: "announce", extra: ["playerId": player.id, "text": ""])
     }
 
+    func runPreset(_ preset: SmartHomePresetDto) {
+        send(action: "runPreset", extra: ["presetId": preset.id])
+    }
+
     private func send(action: String, extra: [String: Any] = [:]) {
         guard WCSession.isSupported() else { return }
         let s = WCSession.default
@@ -62,6 +67,10 @@ final class WatchSessionModel: NSObject, WCSessionDelegate {
            let list = try? JSONDecoder().decode([MergedPlayerDto].self, from: pData) {
             players = list
         }
+        if let prData = context["presets"] as? Data,
+           let list = try? JSONDecoder().decode([SmartHomePresetDto].self, from: prData) {
+            presets = list
+        }
     }
 
     nonisolated func session(
@@ -72,11 +81,13 @@ final class WatchSessionModel: NSObject, WCSessionDelegate {
         let reachable = session.isReachable
         let nowPlayingData = session.receivedApplicationContext["nowPlaying"] as? Data
         let playersData = session.receivedApplicationContext["players"] as? Data
+        let presetsData = session.receivedApplicationContext["presets"] as? Data
         Task { @MainActor [weak self] in
             self?.isPhoneReachable = reachable
             var safe: [String: Any] = [:]
             if let nowPlayingData { safe["nowPlaying"] = nowPlayingData }
             if let playersData { safe["players"] = playersData }
+            if let presetsData { safe["presets"] = presetsData }
             self?.applyContext(safe)
         }
     }
@@ -91,10 +102,12 @@ final class WatchSessionModel: NSObject, WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         let nowPlayingData = applicationContext["nowPlaying"] as? Data
         let playersData = applicationContext["players"] as? Data
+        let presetsData = applicationContext["presets"] as? Data
         Task { @MainActor [weak self] in
             var safe: [String: Any] = [:]
             if let nowPlayingData { safe["nowPlaying"] = nowPlayingData }
             if let playersData { safe["players"] = playersData }
+            if let presetsData { safe["presets"] = presetsData }
             self?.applyContext(safe)
         }
     }
@@ -102,10 +115,12 @@ final class WatchSessionModel: NSObject, WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         let nowPlayingData = message["nowPlaying"] as? Data
         let playersData = message["players"] as? Data
+        let presetsData = message["presets"] as? Data
         Task { @MainActor [weak self] in
             var safe: [String: Any] = [:]
             if let nowPlayingData { safe["nowPlaying"] = nowPlayingData }
             if let playersData { safe["players"] = playersData }
+            if let presetsData { safe["presets"] = presetsData }
             self?.applyContext(safe)
         }
     }

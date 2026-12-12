@@ -16,7 +16,7 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
         s.activate()
     }
 
-    func pushSnapshot(_ snapshot: SharedNowPlayingSnapshot?, players: [MergedPlayerDto]) {
+    func pushSnapshot(_ snapshot: SharedNowPlayingSnapshot?, players: [MergedPlayerDto], presets: [SmartHomePresetDto] = []) {
         guard WCSession.isSupported() else { return }
         let s = WCSession.default
         guard s.activationState == .activated else { return }
@@ -26,6 +26,9 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
         }
         if let pData = try? JSONEncoder().encode(Array(players.prefix(12))) {
             ctx["players"] = pData
+        }
+        if let prData = try? JSONEncoder().encode(Array(presets.prefix(8))) {
+            ctx["presets"] = prData
         }
         try? s.updateApplicationContext(ctx)
         if s.isReachable {
@@ -47,11 +50,13 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         guard let action = message["action"] as? String else { return }
         let playerId = message["playerId"] as? String
+        let presetId = message["presetId"] as? String
         let volume = message["volume"] as? Double
         let text = message["text"] as? String
         Task { @MainActor [weak self] in
             var safePayload: [String: Any] = [:]
             if let playerId { safePayload["playerId"] = playerId }
+            if let presetId { safePayload["presetId"] = presetId }
             if let volume { safePayload["volume"] = volume }
             if let text { safePayload["text"] = text }
             self?.onCommand?(action, safePayload)

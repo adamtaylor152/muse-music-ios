@@ -68,6 +68,10 @@ final class AppState {
     private(set) var jams: [JamSessionDto] = []
     private(set) var activeJam: JamSessionDto?
 
+    // Protocol v1.1: Auto-Generated Daily Mixes & Smart Home Room Presets
+    private(set) var dailyMixes: [DailyMixDto] = []
+    private(set) var roomPresets: [SmartHomePresetDto] = []
+
     let selfConnectClientId: String
     var selfConnectPlayerId: String { "connect:\(selfConnectClientId)" }
 
@@ -188,6 +192,8 @@ final class AppState {
         players = []
         jams = []
         activeJam = nil
+        dailyMixes = []
+        roomPresets = []
     }
 
     private func attachSession(_ saved: StoredServerSession) async {
@@ -243,6 +249,7 @@ final class AppState {
             _ = try await syncEngine.syncNow()
             await reloadLocalCache()
             await refreshPlayersAndJams()
+            await refreshDailyMixesAndPresets()
             await runCommuteAutoCacheIfNeeded()
         } catch {
             lastSyncError = error.localizedDescription
@@ -661,8 +668,53 @@ final class AppState {
                 let text = (payload["text"] as? String) ?? ""
                 await sendAnnouncement(playerId: pid, text: text, volume: 0.75)
             }
+        case "runPreset":
+            if let presetId = payload["presetId"] as? String,
+               let preset = roomPresets.first(where: { $0.id == presetId }) {
+                await runRoomPreset(preset)
+            }
         default:
             break
+        }
+    }
+
+    func refreshDailyMixesAndPresets() async {
+        if let mixes = try? await apiClient.fetchDailyMixes() {
+            dailyMixes = mixes
+        }
+        if let presets = try? await apiClient.fetchRoomPresets() {
+            roomPresets = presets
+            pushEcosystemSnapshot()
+        }
+    }
+
+    func playDailyMix(_ mix: DailyMixDto) {
+        let byFileId = Dictionary(uniqueKeysWithValues: tracks.map { ($0.fileId, $0) })
+        let matched = mix.tracks.compactMap { byFileId[$0.fileId] }
+        if !matched.isEmpty {
+            player.playTracks(matched, startIndex: 0)
+            showToast("Playing \(mix.title)")
+        } else {
+            showToast("Sync your library to play \(mix.title).")
+        }
+    }
+
+    func saveDailyMix(_ mix: DailyMixDto) async {
+        do {
+            let res = try await apiClient.saveDailyMix(mixId: mix.id)
+            showToast("Saved playlist “\(res.title)” (\(res.trackCount) tracks).")
+            await syncNow()
+        } catch {
+            showToast("Couldn’t save mix: \(error.localizedDescription)")
+        }
+    }
+
+    func runRoomPreset(_ preset: SmartHomePresetDto) async {
+        do {
+            let res = try await apiClient.runRoomPreset(id: preset.id)
+            showToast("Running “\(res.preset)”\(res.appliedVolume.map { " at \($0)%" } ?? "").")
+        } catch {
+            showToast("Preset failed: \(error.localizedDescription)")
         }
     }
 
@@ -677,7 +729,7 @@ final class AppState {
     private func pushEcosystemSnapshot() {
         let snap = makeSharedSnapshot()
         liveActivityManager.update(snapshot: snap, serverName: session?.serverName ?? "Muse Music")
-        watchBridge.pushSnapshot(snap, players: players)
+        watchBridge.pushSnapshot(snap, players: players, presets: roomPresets)
     }
 
     private func makeSharedSnapshot() -> SharedNowPlayingSnapshot? {
