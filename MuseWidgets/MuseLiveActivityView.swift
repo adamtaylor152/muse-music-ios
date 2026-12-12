@@ -4,7 +4,8 @@ import SwiftUI
 import WidgetKit
 
 struct MuseNowPlayingLiveActivity: Widget {
-    private let brand = Color(red: 0.114, green: 0.725, blue: 0.329)
+    private let brand = Color(red: 125 / 255, green: 122 / 255, blue: 255 / 255)
+    private let brandCyan = Color(red: 100 / 255, green: 210 / 255, blue: 255 / 255)
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: MuseNowPlayingAttributes.self) { context in
@@ -50,7 +51,7 @@ struct MuseNowPlayingLiveActivity: Widget {
                     Button(intent: TogglePlayPauseIntent()) {
                         Image(systemName: context.state.isPlaying ? "pause.fill" : "play.fill")
                             .font(.subheadline.bold())
-                            .foregroundStyle(.black)
+                            .foregroundStyle(.white)
                             .frame(width: 32, height: 32)
                             .background(brand, in: Circle())
                     }

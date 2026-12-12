@@ -68,6 +68,10 @@ public final class KeychainCredentialStore: SecureCredentialStore, @unchecked Se
         self.account = account
     }
 
+    #if targetEnvironment(simulator)
+    private var simulatorFallbackKey: String { "muse.sim.keychain.\(service).\(account)" }
+    #endif
+
     public func loadSession() -> StoredServerSession? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -78,8 +82,16 @@ public final class KeychainCredentialStore: SecureCredentialStore, @unchecked Se
         ]
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess, let data = result as? Data else { return nil }
-        return try? JSONDecoder().decode(StoredServerSession.self, from: data)
+        if status == errSecSuccess, let data = result as? Data {
+            return try? JSONDecoder().decode(StoredServerSession.self, from: data)
+        }
+        #if targetEnvironment(simulator)
+        if status == errSecMissingEntitlement,
+           let data = UserDefaults.standard.data(forKey: simulatorFallbackKey) {
+            return try? JSONDecoder().decode(StoredServerSession.self, from: data)
+        }
+        #endif
+        return nil
     }
 
     public func saveSession(_ session: StoredServerSession) throws {
@@ -94,9 +106,19 @@ public final class KeychainCredentialStore: SecureCredentialStore, @unchecked Se
         addQuery[kSecValueData as String] = data
         addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
         let status = SecItemAdd(addQuery as CFDictionary, nil)
-        guard status == errSecSuccess else {
-            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        if status == errSecSuccess {
+            #if targetEnvironment(simulator)
+            UserDefaults.standard.removeObject(forKey: simulatorFallbackKey)
+            #endif
+            return
         }
+        #if targetEnvironment(simulator)
+        if status == errSecMissingEntitlement {
+            UserDefaults.standard.set(data, forKey: simulatorFallbackKey)
+            return
+        }
+        #endif
+        throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
     }
 
     public func clearSession() {
@@ -106,6 +128,9 @@ public final class KeychainCredentialStore: SecureCredentialStore, @unchecked Se
             kSecAttrAccount as String: account,
         ]
         SecItemDelete(query as CFDictionary)
+        #if targetEnvironment(simulator)
+        UserDefaults.standard.removeObject(forKey: simulatorFallbackKey)
+        #endif
     }
 }
 

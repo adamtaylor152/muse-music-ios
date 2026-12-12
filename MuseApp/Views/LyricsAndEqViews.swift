@@ -148,7 +148,7 @@ private struct ElrcKaraokeLineView: View {
     var body: some View {
         let text = words.reduce(Text("")) { acc, w in
             let lit = adjustedTimeSec >= w.timeSec
-            return acc + Text(w.text).foregroundStyle(lit ? MuseTheme.brand : .white.opacity(0.6))
+            return acc + Text(w.text).foregroundStyle(lit ? MuseTheme.brandCyan : .white.opacity(0.55))
         }
         text
             .font(.title3.bold())
@@ -182,13 +182,26 @@ struct EqualizerSheetView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(EqPreset.allCases.filter { $0 != .custom }) { preset in
-                                Button(preset.displayName) {
+                                let isSelected = player.equalizerConfig.preset == preset
+                                Button {
                                     player.equalizerConfig.applyPreset(preset)
+                                } label: {
+                                    Text(preset.displayName)
+                                        .font(.caption.weight(.bold))
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 7)
+                                        .foregroundStyle(isSelected ? .white : MuseTheme.secondaryText)
+                                        .background {
+                                            if isSelected {
+                                                Capsule().fill(MuseTheme.brandGradient)
+                                            } else {
+                                                Capsule()
+                                                    .fill(MuseTheme.surfaceElevated)
+                                                    .overlay(Capsule().stroke(MuseTheme.hairline, lineWidth: 1))
+                                            }
+                                        }
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .tint(player.equalizerConfig.preset == preset ? MuseTheme.brand : MuseTheme.surfaceElevated)
-                                .foregroundStyle(player.equalizerConfig.preset == preset ? .black : .white)
-                                .controlSize(.small)
+                                .buttonStyle(.plain)
                             }
                         }
                         .padding(.vertical, 4)
@@ -214,6 +227,8 @@ struct EqualizerSheetView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(MuseTheme.background.ignoresSafeArea())
             .navigationTitle("Audio & Equalizer")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -378,6 +393,9 @@ struct AudioSettingsAndDownloadsView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(MuseTheme.background.ignoresSafeArea())
+            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 110) }
             .navigationTitle("Downloads & Audio")
             .sheet(isPresented: $showDevices) { DevicesAndJamSheet() }
         }

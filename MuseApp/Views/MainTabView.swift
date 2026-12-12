@@ -41,15 +41,18 @@ struct MainTabView: View {
                     .tabItem { Label("Downloads", systemImage: "arrow.down.circle.fill") }
                     .tag(4)
             }
+            .tint(MuseTheme.brandIndigo)
 
             if let current = appState.player.currentItem {
                 SwipeableMiniPlayer(item: current, onOpenDevices: { showDevices = true })
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 64)
+                    .padding(.horizontal, 12)
+                    // Extra bottom clearance above iOS 26's floating Liquid Glass tab bar
+                    .padding(.bottom, 68)
             }
         }
         .sheet(isPresented: $state.nowPlayingPresented) {
             NowPlayingSheet()
+                .presentationDragIndicator(.hidden)
         }
         .sheet(isPresented: $showDevices) {
             DevicesAndJamSheet()
@@ -66,68 +69,109 @@ private struct SwipeableMiniPlayer: View {
     var body: some View {
         let accent = MuseTheme.accentColor(for: item.subtitle + item.title)
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                ArtworkView(urlString: item.coverUrl, seed: item.id, size: 42, cornerRadius: 8)
+            HStack(spacing: 11) {
+                ArtworkView(urlString: item.coverUrl, seed: item.id, size: 42, cornerRadius: 9)
+                    .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
+
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title)
                         .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(MuseTheme.primaryText)
                         .lineLimit(1)
-                    Text(item.subtitle)
-                        .font(.caption)
-                        .foregroundStyle(MuseTheme.secondaryText)
-                        .lineLimit(1)
+                    HStack(spacing: 5) {
+                        if item.isLiveRadio {
+                            Circle()
+                                .fill(MuseTheme.brandCyan)
+                                .frame(width: 6, height: 6)
+                        }
+                        Text(item.subtitle)
+                            .font(.caption)
+                            .foregroundStyle(MuseTheme.secondaryText)
+                            .lineLimit(1)
+                    }
                 }
-                Spacer()
-                Button(action: onOpenDevices) {
+
+                Spacer(minLength: 4)
+
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    onOpenDevices()
+                } label: {
                     Image(systemName: "hifispeaker.2")
-                        .foregroundStyle(appState.activeJam != nil ? MuseTheme.brand : .white.opacity(0.8))
-                        .font(.system(size: 16))
+                        .foregroundStyle(appState.activeJam != nil ? MuseTheme.brandCyan : MuseTheme.primaryText.opacity(0.82))
+                        .font(.system(size: 16, weight: .medium))
+                        .frame(width: 32, height: 32)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Speakers & Connect")
+
                 if let track = item.trackValue {
                     Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         Task { await appState.toggleLike(track) }
                     } label: {
                         Image(systemName: appState.isTrackLiked(track.fileId) ? "heart.fill" : "heart")
-                            .foregroundStyle(appState.isTrackLiked(track.fileId) ? MuseTheme.brand : .white.opacity(0.8))
-                            .font(.system(size: 18))
+                            .foregroundStyle(appState.isTrackLiked(track.fileId) ? MuseTheme.brandViolet : MuseTheme.primaryText.opacity(0.82))
+                            .font(.system(size: 17, weight: .medium))
+                            .frame(width: 32, height: 32)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Like track")
                 }
+
                 Button {
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                     appState.player.togglePlayPause()
                 } label: {
                     Image(systemName: appState.player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 34, height: 34)
+                        .background(
+                            Circle()
+                                .fill(MuseTheme.brandGradient)
+                                .opacity(0.92)
+                        )
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(appState.player.isPlaying ? "Pause" : "Play")
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
 
-            // Thin hairline progress bar
+            // Tri-Media spectrum hairline progress bar
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Rectangle().fill(.white.opacity(0.12))
+                    Rectangle().fill(.white.opacity(0.10))
                     Rectangle()
-                        .fill(item.isLiveRadio ? MuseTheme.brand : .white)
-                        .frame(width: item.isLiveRadio ? geo.size.width : geo.size.width * appState.player.progress)
+                        .fill(MuseTheme.brandGradientHorizontal)
+                        .frame(width: item.isLiveRadio ? geo.size.width : geo.size.width * max(0, min(1, appState.player.progress)))
                 }
             }
-            .frame(height: 2)
+            .frame(height: 2.5)
         }
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(MuseTheme.surfaceElevated)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(accent.opacity(0.22))
-                )
+            ZStack {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(MuseTheme.surfaceElevated.opacity(0.84))
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [accent.opacity(0.24), MuseTheme.brandIndigo.opacity(0.10), .clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
         )
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(MuseTheme.hairlineStrong, lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.55), radius: 18, y: 8)
         .offset(x: dragX * 0.35)
         .onTapGesture {
             appState.nowPlayingPresented = true
@@ -143,8 +187,10 @@ private struct SwipeableMiniPlayer: View {
                     if value.translation.height < -40 {
                         appState.nowPlayingPresented = true
                     } else if value.translation.width < -65 {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         appState.player.nextTrack(manual: true)
                     } else if value.translation.width > 65 {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         appState.player.previousTrack()
                     }
                     withAnimation(.spring(duration: 0.25)) { dragX = 0 }
